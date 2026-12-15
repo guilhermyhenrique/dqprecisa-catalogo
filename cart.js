@@ -19,11 +19,21 @@ function fmtCep(v){v=v.replace(/\D/g,'').slice(0,8);return v.length>5?v.slice(0,
 function hav(a,b){var R=6371,t=Math.PI/180,dl=(b[0]-a[0])*t,dn=(b[1]-a[1])*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*t)*Math.cos(b[0]*t)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x))}
 function getJ(u,ms){return new Promise(function(ok,no){var done=false,tm=setTimeout(function(){done=true;no('timeout')},ms||8000);
   fetch(u).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(j){if(!done){clearTimeout(tm);ok(j)}},function(e){if(!done){clearTimeout(tm);no(e)}})})}
-function nomi(q){return getJ('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&'+q).then(function(r){if(!r.length)throw 'nf';return [+r[0].lat,+r[0].lon]})}
-function geo(a){var e=encodeURIComponent,st='&city='+e(a.cidade)+'&state='+e(a.uf)+'&country=Brasil';
-  var first=a.rua?nomi('street='+e(a.rua)+st):Promise.reject('norua');
-  return first.catch(function(){return a.bairro?nomi('q='+e(a.bairro+', '+a.cidade+', '+a.uf+', Brasil')):Promise.reject('nb')})
-    .then(function(pt){if(hav(ORIG,pt)>600)throw 'far';return pt});}
+function okPt(pt){if(!pt||!isFinite(pt[0])||!isFinite(pt[1])||hav(ORIG,pt)>600)throw 'bad';return pt}
+function nomi(q){return getJ('https://nominatim.openstreetmap.org/search?format=json&limit=1&'+q,6000).then(function(r){if(!r.length)throw 'nf';return okPt([+r[0].lat,+r[0].lon])})}
+function photon(q){return getJ('https://photon.komoot.io/api/?limit=1&lat='+ORIG[0]+'&lon='+ORIG[1]+'&q='+encodeURIComponent(q),6000).then(function(r){var c=r.features[0].geometry.coordinates;return okPt([+c[1],+c[0]])})}
+function awesome(c){return getJ('https://cep.awesomeapi.com.br/json/'+c,6000).then(function(r){return okPt([+r.lat,+r.lng])})}
+function brasilapi(c){return getJ('https://brasilapi.com.br/api/cep/v2/'+c,8000).then(function(r){var k=r.location&&r.location.coordinates;return okPt([+k.latitude,+k.longitude])})}
+function geo(a,c){var e=encodeURIComponent,full=[a.rua,a.bairro,a.cidade,a.uf].filter(Boolean).join(', ');
+  var tries=[];
+  if(a.rua)tries.push(function(){return nomi('street='+e(a.rua)+'&city='+e(a.cidade)+'&state='+e(a.uf)+'&country=Brasil')});
+  tries.push(function(){return photon(full)});
+  tries.push(function(){return awesome(c)});
+  tries.push(function(){return brasilapi(c)});
+  if(a.bairro)tries.push(function(){return nomi('q='+e(a.bairro+', '+a.cidade+', '+a.uf+', Brasil'))});
+  var p=Promise.reject('start');
+  tries.forEach(function(t){p=p.catch(t)});
+  return p;}
 function route(pt){var air=hav(ORIG,pt);
   return getJ('https://routing.openstreetmap.de/routed-car/route/v1/driving/'+ORIG[1]+','+ORIG[0]+';'+pt[1]+','+pt[0]+'?overview=false',8000)
    .then(function(r){var d=r.routes[0].distance/1000;if(!(d>0)||d>air*3+2)throw 'bad';return d})
@@ -36,7 +46,7 @@ function calc(cep){
   return getJ('https://viacep.com.br/ws/'+c+'/json/').then(function(a){
     if(a.erro)throw 'notfound';
     var ad={rua:a.logradouro||'',bairro:a.bairro||'',cidade:a.localidade||'',uf:a.uf||''};
-    return geo(ad).then(route).then(function(km){return {ad:ad,km:km}},function(){return {ad:ad,km:null}});
+    return geo(ad,c).then(route).then(function(km){return {ad:ad,km:km}},function(){return {ad:ad,km:null}});
   }).then(function(r){r.p=price(r.km);r.t=Date.now();if(r.km!=null)lsSet('dq_fr_'+c,r);return r});
 }
 function frText(r){
