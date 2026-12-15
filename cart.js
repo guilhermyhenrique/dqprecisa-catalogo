@@ -107,7 +107,7 @@ function render(){
   var L=$('cartList'),ks=Object.keys(C);
   $('ship').style.display=ks.length?'':'none';
   if(!ks.length){L.innerHTML='<div class="cempty">Seu carrinho está vazio.<br>Toque em <b>Adicionar</b> nos produtos que tiver interesse.</div>';$('cartFoot').innerHTML='';return}
-  L.innerHTML=ks.map(function(k){var p=P[k];return '<div class="ci"><img src="'+ROOT+'img/t/'+k+'.jpg" alt=""><div><div class="n">'+esc(p.n)+'</div><div class="p">'+brl(p.por)+' no Pix</div><div class="qty"><button data-q="'+k+'" data-d="-1" aria-label="Diminuir">−</button><span>'+C[k]+'</span><button data-q="'+k+'" data-d="1" aria-label="Aumentar">+</button></div></div><button class="rm" data-rm="'+k+'">remover</button></div>'}).join('');
+  L.innerHTML=ks.map(function(k){var p=P[k];return '<div class="ci"><img src="'+ROOT+'img/t/'+p.s+'.webp" alt=""><div><div class="n">'+esc(p.n)+'</div><div class="p">'+brl(p.por)+' no Pix</div><div class="qty"><button data-q="'+k+'" data-d="-1" aria-label="Diminuir">−</button><span>'+C[k]+'</span><button data-q="'+k+'" data-d="1" aria-label="Aumentar">+</button></div></div><button class="rm" data-rm="'+k+'">remover</button></div>'}).join('');
   renderFoot();
 }
 function renderFoot(){
