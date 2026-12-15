@@ -49,14 +49,29 @@ function calc(cep){
     return geo(ad,c).then(route).then(function(km){return {ad:ad,km:km}},function(){return {ad:ad,km:null}});
   }).then(function(r){r.p=price(r.km);r.t=Date.now();if(r.km!=null)lsSet('dq_fr_'+c,r);return r});
 }
+var OKDEL=' <span class="cod">✓ Você pode <b>pagar na entrega</b>: recebe, confere e paga na hora.</span>';
 function frText(r){
-  var p=r.p,d=r.km!=null?' (≈ '+km1(r.km)+' km da nossa loja)':'';
-  if(p.s==='free')return ['ok','<b>Frete grátis!</b>'+d];
-  if(p.s==='pay')return ['pay','<b>Frete estimado: '+brl(p.v)+'</b>'+d];
-  if(p.s==='over')return ['','Você está a mais de '+MAX_KM+' km'+d.replace(' (≈',' (≈')+'. <b>O frete será calculado pelo atendente</b> no WhatsApp.'];
-  return ['','Não conseguimos calcular a distância automaticamente. <b>O atendente informa o frete</b> no WhatsApp.'];
+  var p=r.p;
+  if(p.s==='free')return ['ok','<b>Frete grátis para o seu endereço!</b>'+OKDEL];
+  if(p.s==='pay')return ['pay','<b>Frete: '+brl(p.v)+'</b>'+OKDEL];
+  if(p.s==='over')return ['','Sua região é mais afastada: <b>o frete será calculado pelo nosso atendente</b> no WhatsApp. Nesse caso o envio é feito por transportadora, com pagamento antecipado.'];
+  return ['','Não conseguimos calcular automaticamente. <b>O atendente informa o frete</b> e as condições de pagamento no WhatsApp.'];
 }
 var FR=null; // resultado atual do carrinho
+var PAYN={pix:'Pix ou dinheiro',cc:'Cartão de crédito à vista','3x':'Até 3x sem juros'};
+var PAY=lsGet('dq_pay','pix');if(!PAYN[PAY])PAY='pix';
+function unit(p,m){return m==='pix'?p.por:m==='cc'?r2(p.de*.6):r2(p.de*.65)}
+function parc3(v){return Math.ceil(v*100/3-1e-6)/100}
+function payDesc(m,v){return m==='3x'?'3x de '+brl(parc3(v))+' sem juros (total '+brl(v)+')':brl(v)+' – '+PAYN[m]}
+function delivWhen(){if(!FR)return null;var s=FR.p.s;return (s==='free'||s==='pay')?'na entrega':(s==='over'?'antecipado (envio por transportadora)':null)}
+function prodPay(){
+  document.querySelectorAll('.pay .o[data-pay]').forEach(function(o){var on=o.dataset.pay===PAY;o.classList.toggle('sel',on);o.setAttribute('aria-checked',on)});
+  var a=document.querySelector('a[data-wa]');if(!a)return;var p=P[a.dataset.wa];
+  var cep=' Pode calcular o frete para o meu CEP?';
+  if((A.cep||'').replace(/\D/g,'').length===8){var fs=FR?FR.p.s:'';cep='\nMeu CEP: '+A.cep+(fs==='free'?' (frete grátis'+', pagamento na entrega)':fs==='pay'?' (frete '+brl(FR.p.v)+', pagamento na entrega)':fs==='over'?' (região afastada, frete a calcular)':'')+'.'}
+  a.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Olá! Tenho interesse no produto: '+p.n+' (cód. '+a.dataset.wa+').\nForma de pagamento: '+payDesc(PAY,unit(p,PAY))+'.\nAinda está disponível?'+cep);
+}
+function setPay(m){if(!PAYN[m])return;PAY=m;lsSet('dq_pay',m);prodPay();renderFoot()}
 function showRes(el,r){var t=frText(r);el.className=el.id==='frRes'?'frres '+t[0]:'fout '+t[0];el.innerHTML=t[1]}
 function errRes(el,e){el.className=el.id==='frRes'?'frres':'fout';el.innerHTML=e==='notfound'?'CEP não encontrado. Confira os números.':(e==='cep'?'Digite os 8 números do CEP.':'Não foi possível consultar o CEP agora. O atendente informa o frete no WhatsApp.')}
 
@@ -94,24 +109,27 @@ function render(){
 }
 function renderFoot(){
   if(!Object.keys(C).length)return;
-  var t=totals(),f=fv()||0,parc=Math.ceil((t[2]+f)*100/3-1e-6)/100,fl=frLine();
+  var t=totals(),f=fv()||0,tot={pix:r2(t[0]+f),cc:r2(t[1]+f),'3x':r2(t[2]+f)},dw=delivWhen();
+  function po(m,sub){return '<div class="po'+(PAY===m?' sel':'')+'" role="radio" tabindex="0" aria-checked="'+(PAY===m)+'" data-pay="'+m+'"><span class="rd"></span><span>'+PAYN[m]+(sub?'<small>'+sub+'</small>':'')+'</span><b>'+(m==='3x'?'3x de '+brl(parc3(tot[m])):brl(tot[m]))+'</b></div>'}
   $('cartFoot').innerHTML=
    '<div class="tot"><span>Produtos no Pix</span><b>'+brl(t[0])+'</b></div>'+
-   '<div class="tot"><span>Frete</span><b>'+fl+'</b></div>'+
-   '<div class="tot big"><span>Total no Pix ou dinheiro</span><b>'+brl(t[0]+f)+'</b></div>'+
-   '<div class="tot"><span>Cartão de crédito à vista</span><b>'+brl(t[1]+f)+'</b></div>'+
-   '<div class="tot"><span>Até 3x sem juros</span><b>3x de '+brl(parc)+'</b></div>'+
+   '<div class="tot"><span>Frete</span><b>'+frLine()+'</b></div>'+
+   '<div class="dsec">Forma de pagamento</div>'+po('pix','Melhor preço · 50% OFF')+po('cc','40% OFF')+po('3x','35% OFF · total '+brl(tot['3x']))+
+   (dw==='na entrega'?'<div class="tot" style="color:#11734f;margin-top:8px"><span>✓ Pagamento na entrega disponível para o seu endereço</span></div>':'')+
+   '<div class="tot big"><span>Total ('+PAYN[PAY]+')</span><b>'+brl(tot[PAY])+'</b></div>'+
    '<div class="warn"><b>Importante:</b> este carrinho é uma lista de interesse. A disponibilidade e a quantidade dos produtos não são garantidas, e o frete é uma estimativa. Nosso atendente vai confirmar estoque, frete e forma de pagamento pelo WhatsApp.</div>'+
    '<button class="btn-wa" id="send">Enviar pedido pelo WhatsApp</button><button class="clr" id="clr">Esvaziar carrinho</button>';
 }
 function send(){
   storeAddr();
-  var t=totals(),f=fv()||0,parc=Math.ceil((t[2]+f)*100/3-1e-6)/100,L=['Olá! Montei um carrinho no catálogo DQ Precisa e gostaria de um orçamento:',''];
-  for(var k in C){var p=P[k];L.push('• '+C[k]+'x '+p.n+' – '+brl(p.por)+' (Pix) – cód. '+k)}
-  L.push('','Produtos no Pix: '+brl(t[0]));
+  var t=totals(),f=fv()||0,tot={pix:r2(t[0]+f),cc:r2(t[1]+f),'3x':r2(t[2]+f)},L=['Olá! Montei um carrinho no catálogo DQ Precisa e gostaria de um orçamento:',''];
+  for(var k in C){var p=P[k];L.push('• '+C[k]+'x '+p.n+' – cód. '+k)}
   var fr=FR?FR.p:null;
-  L.push('Frete: '+(!fr?'a calcular':fr.s==='free'?'grátis (≈ '+km1(FR.km)+' km)':fr.s==='pay'?brl(fr.v)+' (≈ '+km1(FR.km)+' km)':'a calcular pelo atendente'+(FR.km!=null?' (≈ '+km1(FR.km)+' km)':'')));
-  L.push('Total no Pix/dinheiro: '+brl(t[0]+f),'Cartão à vista: '+brl(t[1]+f),'Até 3x sem juros: 3x de '+brl(parc),'');
+  L.push('','Frete: '+(!fr?'a calcular':fr.s==='free'?'grátis':fr.s==='pay'?brl(fr.v):'a calcular pelo atendente'));
+  L.push('Forma de pagamento: '+PAYN[PAY]);
+  L.push('Total: '+(PAY==='3x'?'3x de '+brl(parc3(tot['3x']))+' sem juros (total '+brl(tot['3x'])+')':brl(tot[PAY])));
+  var dw=delivWhen();if(dw)L.push('Pagamento: '+dw);
+  L.push('');
   var end=[A.rua,A.num].filter(Boolean).join(', ')+(A.comp?' – '+A.comp:'');
   if(A.cep&&A.cep.replace(/\D/g,'').length===8){L.push('Endereço de entrega:',end||'(rua/número a informar)',[A.bairro,[A.cid,A.uf].filter(Boolean).join('/')].filter(Boolean).join(' – '),'CEP: '+A.cep)}
   else L.push('CEP: (vou informar)');
@@ -131,6 +149,7 @@ function prodCalc(){
     showRes(out,r);
     if(r.ad.rua||r.ad.bairro)out.innerHTML+='<br><span style="color:#6b6f76;font-size:12.5px">'+esc([r.ad.rua,r.ad.bairro,r.ad.cidade+'/'+r.ad.uf].filter(Boolean).join(' – '))+'</span>';
     if((A.cep||'').replace(/\D/g,'')!==c){A={cep:fmtCep(c),rua:r.ad.rua,bairro:r.ad.bairro,cid:r.ad.cidade,uf:r.ad.uf};lsSet('dq_addr',A);fillAddr()}
+    FR=r;prodPay();
   },function(e){errRes(out,e)});
 }
 
@@ -141,6 +160,7 @@ document.addEventListener('click',function(e){
     toast('Produto adicionado ao carrinho');return}
   var q=e.target.closest('[data-q]');if(q){var k2=q.dataset.q;C[k2]+=+q.dataset.d;if(C[k2]<1)delete C[k2];save();render();return}
   var r=e.target.closest('[data-rm]');if(r){delete C[r.dataset.rm];save();render();return}
+  var pp=e.target.closest('[data-pay]');if(pp){setPay(pp.dataset.pay);return}
   if(e.target.id==='send'){send();return}
   if(e.target.id==='clr'){C={};save();render();return}
   if(e.target.id==='fbtn'){prodCalc();return}
@@ -154,8 +174,8 @@ document.addEventListener('input',function(e){
   if(id==='cep'){if(e.target.value.replace(/\D/g,'').length===8)cartCep(true);else cartCep()}
   if(id==='fcep'&&e.target.value.replace(/\D/g,'').length===8)prodCalc();
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape')close_();if(e.key==='Enter'&&e.target.id==='fcep'){e.preventDefault();prodCalc()}});
+document.addEventListener('keydown',function(e){var pk=e.target.closest&&e.target.closest('[data-pay]');if(pk&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setPay(pk.dataset.pay);return}if(e.key==='Escape')close_();if(e.key==='Enter'&&e.target.id==='fcep'){e.preventDefault();prodCalc()}});
 fillAddr();
 if($('fcep')&&A.cep){$('fcep').value=A.cep}
-render();
+render();prodPay();
 })();
