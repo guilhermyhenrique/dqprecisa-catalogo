@@ -19,7 +19,15 @@
 <div>© DQ Precisa · Preços sujeitos a alteração e à disponibilidade de estoque.</div></div></footer>
 <div class="cov" id="cov"></div>
 <aside class="drawer" id="drawer" aria-label="Carrinho de interesse"><div class="dh"><h2>Seu carrinho</h2><button id="cartClose" aria-label="Fechar">✕</button></div>
-<div class="dbody" id="cartList"></div>
+<div class="dbody"><div id="cartList"></div>
+<div class="ship" id="ship"><h3>Entrega</h3>
+<input class="in" id="cep" inputmode="numeric" maxlength="9" placeholder="CEP" autocomplete="postal-code">
+<input class="in" id="rua" placeholder="Rua" autocomplete="address-line1">
+<div class="f2"><input class="in" id="num" placeholder="Número"><input class="in" id="comp" placeholder="Complemento"></div>
+<input class="in" id="bairro" placeholder="Bairro">
+<div class="f2"><input class="in" id="cid" placeholder="Cidade"><input class="in uf" id="uf" maxlength="2" placeholder="UF"></div>
+<div class="frres" id="frRes"></div>
+<p class="attr">Endereço via ViaCEP · distância © OpenStreetMap</p></div></div>
 <div class="dfoot" id="cartFoot"></div></aside>
 <div class="toast" id="toast"></div>
 <script>window.ROOT="/"</script><script src="/cart.js"></script>
