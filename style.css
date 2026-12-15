@@ -39,9 +39,15 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdro
 .por{font-size:22px;font-weight:800}
 .off{display:inline-block;background:var(--c);color:#111;font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .empty{display:none;text-align:center;color:var(--mut);padding:40px 0 80px}
-footer{background:#151517;color:#aeb2b9;padding:36px 0;font-size:14px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
-footer img{height:38px;filter:brightness(0) invert(1)}
+footer{background:#151517;color:#9ea3ab;padding:18px 0 14px;font-size:13px}
+footer .ft{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
+footer .flogo img{height:28px;display:block;filter:brightness(0) invert(1)}
+footer .soc{display:flex;flex-wrap:wrap;gap:8px}
+footer .soc a{display:inline-flex;align-items:center;gap:7px;color:#e6e7ea;text-decoration:none;padding:6px 12px 6px 8px;border:1px solid #2b2c30;border-radius:999px;font-size:12.5px;transition:border-color .15s,color .15s,background .15s}
+footer .soc a:hover{border-color:var(--c);color:var(--c);background:rgba(92,225,230,.06)}
+footer .soc svg{width:16px;height:16px;fill:var(--c);flex:0 0 16px}
+footer .fb{border-top:1px solid #26272b;margin-top:12px;padding-top:10px;font-size:11.5px;color:#7d828a}
+@media (max-width:560px){footer .ft{justify-content:center}footer .soc{justify-content:center}footer .fb{text-align:center}}
 /* product page */
 .crumb{font-size:13px;color:var(--mut);margin:22px 0}
 .crumb a:hover{color:var(--ink)}
