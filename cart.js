@@ -67,6 +67,9 @@ function delivWhen(){if(!FR)return null;var s=FR.p.s;return (s==='free'||s==='pa
 function prodPay(){
   document.querySelectorAll('.pay .o[data-pay]').forEach(function(o){var on=o.dataset.pay===PAY;o.classList.toggle('sel',on);o.setAttribute('aria-checked',on)});
   var a=document.querySelector('a[data-wa]');if(!a)return;var p=P[a.dataset.wa];
+  var v=unit(p,PAY),big=document.querySelector('.pbox .por'),lab=document.querySelector('.pbox .pixl');
+  if(big)big.innerHTML=brl(v)+'<span class="off">-'+({pix:50,cc:40,'3x':35})[PAY]+'%</span>';
+  if(lab)lab.textContent=PAY==='pix'?'no Pix ou dinheiro':PAY==='cc'?'no cartão de crédito à vista':'em até 3x de '+brl(parc3(v))+' sem juros';
   var cep=' Pode calcular o frete para o meu CEP?';
   if((A.cep||'').replace(/\D/g,'').length===8){var fs=FR?FR.p.s:'';cep='\nMeu CEP: '+A.cep+(fs==='free'?' (frete grátis'+', pagamento na entrega)':fs==='pay'?' (frete '+brl(FR.p.v)+', pagamento na entrega)':fs==='over'?' (região afastada, frete a calcular)':'')+'.'}
   a.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Olá! Tenho interesse no produto: '+p.n+' (cód. '+a.dataset.wa+').\nForma de pagamento: '+payDesc(PAY,unit(p,PAY))+'.\nAinda está disponível?'+cep);
